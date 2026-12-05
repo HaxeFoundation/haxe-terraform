@@ -8,6 +8,12 @@ locals {
     # Logs before this date were written with boltdb-shipper/v11 (by Loki 2.x), which Loki 3 can still read.
     # It must be a date (UTC) in the future when the schema period is first deployed.
     tsdb_from = "2026-11-09"
+
+    # Measured over 10 days (Nov - Dec 2026): p50 436Mi, p99 536Mi, max 631Mi.
+    # On 2026-12-05, a few 5-day queries took it to ~1.1Gi with no limit set,
+    # and the kubelet evicted it from a node that also runs the haxelib MySQL primary.
+    memory_request_mib = 512
+    memory_limit_mib   = 1024
   }
 }
 
@@ -100,6 +106,14 @@ resource "helm_release" "do-loki" {
           # Headroom for Alloy re-reading the existing pod log files on first start.
           "ingestion_rate_mb" : 10,
           "ingestion_burst_size_mb" : 20,
+          # A query is split into subqueries (15m each by default) that are scheduled in parallel.
+          # The defaults (32, and 128 for tsdb) are sized for a cluster of queriers, not a single binary on a small node.
+          "max_query_parallelism" : 8,
+          "tsdb_max_query_parallelism" : 8,
+        },
+        "querier" : {
+          # Subqueries executed at the same time. Fewer means long-range queries are slower but use less memory.
+          "max_concurrent" : 2,
         },
         "compactor" : {
           "retention_enabled" : true,
@@ -120,10 +134,20 @@ resource "helm_release" "do-loki" {
           "size" : "10Gi",
           "storageClass" : "do-block-storage",
         },
+        "extraEnv" : [{
+          # Make the Go GC work harder as memory approaches the limit, instead of getting OOMKilled.
+          "name" : "GOMEMLIMIT",
+          "value" : "${floor(local.do-loki.memory_limit_mib * 0.8)}MiB",
+        }],
         "resources" : {
           "requests" : {
             "cpu" : "100m",
-            "memory" : "256Mi",
+            "memory" : "${local.do-loki.memory_request_mib}Mi",
+          },
+          # With a limit, a runaway query gets Loki OOMKilled and restarted in place,
+          # instead of putting the node under memory pressure and getting evicted (and other pods with it).
+          "limits" : {
+            "memory" : "${local.do-loki.memory_limit_mib}Mi",
           },
         },
       },
