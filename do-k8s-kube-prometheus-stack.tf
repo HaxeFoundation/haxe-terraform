@@ -93,6 +93,25 @@ resource "helm_release" "do-prometheus" {
             "limits" : { "memory" : "64Mi" },
           },
         },
+        # The pre/post-install/upgrade Jobs that create the webhook certificate and patch it into the webhook configurations.
+        # They run too briefly for Prometheus to sample them, so their usage was measured in Docker against a kind cluster.
+        "admissionWebhooks" : {
+          "patch" : {
+            "resources" : {
+              "requests" : { "cpu" : "10m", "memory" : "32Mi" }, # peak 31Mi
+              "limits" : { "memory" : "128Mi" },
+            },
+          },
+        },
+      },
+      "alertmanager" : {
+        "alertmanagerSpec" : {
+          # Without this, the operator requests 200Mi.
+          "resources" : {
+            "requests" : { "cpu" : "5m", "memory" : "32Mi" }, # p50 25Mi, peak 31Mi; CPU p99 1m
+            "limits" : { "memory" : "128Mi" },
+          },
+        },
       },
       "kube-state-metrics" : {
         "resources" : {
@@ -164,13 +183,11 @@ resource "helm_release" "do-prometheus" {
         "deploymentStrategy" : {
           "type" : "Recreate",
         },
-        # Memory request based on the measured usage of Grafana 13 (Nov 2026)
+        # Resources based on the measured usage of Grafana 13 (Nov-Dec 2026)
         # with the unused plugins disabled (see "disable_plugins" below).
-        # Without requests, the pod is BestEffort: invisible to the scheduler and first to be evicted.
         "resources" : {
-          "requests" : {
-            "memory" : "384Mi",
-          },
+          "requests" : { "cpu" : "20m", "memory" : "384Mi" }, # p50 352Mi, peak 435Mi; CPU p50 18m, p99 22m
+          "limits" : { "memory" : "1Gi" },
         },
         # Load the datasources and dashboards (ConfigMaps with the grafana_datasource / grafana_dashboard label)
         # once at startup with init containers, instead of keeping 2 sidecars (~80Mi each) watching them.
@@ -188,10 +205,12 @@ resource "helm_release" "do-prometheus" {
             "watchMethod" : "LIST",
             "skipReload" : true,
           },
+          # The init containers run before Grafana starts, so they don't add to the pod's requests.
+          # They run too briefly for Prometheus to sample them, so their usage was measured in Docker against a kind
+          # cluster with the same dashboards and datasources.
           "resources" : {
-            "requests" : {
-              "memory" : "96Mi",
-            },
+            "requests" : { "cpu" : "10m", "memory" : "112Mi" }, # peak 107Mi (Python startup); 1.7s CPU time
+            "limits" : { "memory" : "256Mi" },
           },
         },
         # chown of the data volume at startup.

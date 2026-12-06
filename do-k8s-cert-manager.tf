@@ -44,6 +44,14 @@ resource "helm_release" "do-cert-manager" {
         limits   = { memory = "128Mi" }
       }
     }
+    # The post-install/upgrade Job that waits for the cert-manager API.
+    # It runs too briefly for Prometheus to sample it, so its usage was measured in Docker against a kind cluster.
+    startupapicheck = {
+      resources = {
+        requests = { cpu = "10m", memory = "32Mi" } # peak 34Mi
+        limits   = { memory = "128Mi" }
+      }
+    }
   })]
 
   depends_on = [

@@ -83,6 +83,30 @@ resource "kubernetes_namespace_v1" "do-nginx-gateway" {
   }
 }
 
+# Default resources for the containers in the namespace that don't set their own.
+# For the cert-generator Job of the NGF chart, which has no setting for its resources.
+# Every other container in the namespace sets its own, see helm_release.do-nginx-gateway-fabric.
+# The Job runs too briefly for Prometheus to sample it, so its usage was measured in Docker against a kind cluster.
+resource "kubernetes_limit_range_v1" "do-nginx-gateway" {
+  provider = kubernetes.do
+  metadata {
+    name      = "default-resources"
+    namespace = kubernetes_namespace_v1.do-nginx-gateway.metadata[0].name
+  }
+  spec {
+    limit {
+      type = "Container"
+      default_request = {
+        cpu    = "10m"
+        memory = "64Mi" # cert-generator peak 57Mi
+      }
+      default = {
+        memory = "512Mi"
+      }
+    }
+  }
+}
+
 # https://github.com/nginx/nginx-gateway-fabric/tree/main/charts/nginx-gateway-fabric
 resource "helm_release" "do-nginx-gateway-fabric" {
   provider = helm.do
@@ -215,6 +239,8 @@ resource "helm_release" "do-nginx-gateway-fabric" {
   depends_on = [
     module.do-gateway-api-crds,
     module.do-nginx-gateway-fabric-crds,
+    # Must exist before the cert-generator Job (a pre-install/upgrade hook) is created.
+    kubernetes_limit_range_v1.do-nginx-gateway,
   ]
 }
 

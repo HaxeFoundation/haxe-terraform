@@ -238,6 +238,13 @@ resource "helm_release" "do-alloy" {
   version    = "1.15.0"
   values = [
     yamlencode({
+      # The sidecar that reloads Alloy when its ConfigMap changes.
+      "configReloader" : {
+        "resources" : {
+          "requests" : { "cpu" : "5m", "memory" : "16Mi" }, # p50 10-22Mi, peak 22Mi
+          "limits" : { "memory" : "64Mi" },
+        },
+      },
       "controller" : {
         "type" : "daemonset",
         "podAnnotations" : {
@@ -264,11 +271,11 @@ resource "helm_release" "do-alloy" {
             "mountPath" : "/var/lib/alloy",
           }],
         },
+        # Resources are based on the measured usage (Nov-Dec 2026): requests ~ steady state, memory limits ~ 3x the peak.
+        # No CPU limits, to avoid throttling.
         "resources" : {
-          "requests" : {
-            "cpu" : "20m",
-            "memory" : "64Mi",
-          },
+          "requests" : { "cpu" : "20m", "memory" : "96Mi" }, # p50 52-105Mi depending on the node, peak 134Mi; CPU p50 6-27m
+          "limits" : { "memory" : "384Mi" },
         },
         "configMap" : {
           "content" : <<-EOT
