@@ -18,16 +18,30 @@ jobs:
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_AWS_SECRET_ACCESS_KEY }}
-      - run: tofu plan -detailed-exitcode
+      # Fails if there are changes to apply (exit code 2).
+      - id: plan
+        run: |
+          set +e
+          tofu plan -detailed-exitcode -out="$RUNNER_TEMP/tfplan"
+          code=$?
+          echo "exitcode=$code" >> "$GITHUB_OUTPUT"
+          exit $code
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.TF_AWS_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.TF_AWS_SECRET_ACCESS_KEY }}
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           SPACES_ACCESS_KEY_ID: ${{ secrets.SPACES_ACCESS_KEY_ID }}
           SPACES_SECRET_ACCESS_KEY: ${{ secrets.SPACES_SECRET_ACCESS_KEY }}
+      - name: lint-resources
+        if: ${{ !cancelled() && (steps.plan.outputs.exitcode == '0' || steps.plan.outputs.exitcode == '2') }}
+        run: |
+          tofu show -json "$RUNNER_TEMP/tfplan" > "$RUNNER_TEMP/tfplan.json"
+          mise run lint-resources "$RUNNER_TEMP/tfplan.json"
       # The DOKS checks that DigitalOcean runs before automatic upgrades.
       # Fails if anything would block the next upgrade.
       - name: clusterlint
+        # Independent of lint-resources.
+        if: ${{ !cancelled() && steps.plan.outcome == 'success' }}
         run: mise run clusterlint
         env:
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}

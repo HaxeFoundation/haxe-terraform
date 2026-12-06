@@ -14,10 +14,16 @@ aws-cli = "2"
 earthly = "0.8.16"
 cmctl = "2"
 
+# For the Python scripts in scripts/. They declare their dependencies inline (PEP 723) and run with `uv run --script`.
+python = "3.15"
+uv = "0.13"
+
 [env]
 # Let us use `kubectl` with the DO k8s cluster.
 # run `mise run get-kubeconfig` to generate this file
 KUBECONFIG = "{{config_root}}/kubeconfig_do"
+# Let uv use the Python installed by mise, instead of downloading its own.
+UV_PYTHON_PREFERENCE = "only-system"
 
 [tasks.update-k8s-version]
 description = "Update the DO k8s cluster version in do-k8s.tf, and kubectl in mise.toml, to match the running cluster"
@@ -28,6 +34,10 @@ tools = { jq = "1" }
 description = "Run the DOKS clusterlint checks (the ones that can block automatic upgrades) against the DO k8s cluster"
 run = "scripts/clusterlint.sh"
 tools = { jq = "1" }
+
+[tasks.lint-resources]
+description = "Check that every k8s workload (including those rendered from helm_release) sets cpu and memory requests, and a memory limit. Runs tofu plan, or pass the output of `tofu show -json <planfile>`"
+run = "scripts/lint-resources.py"
 
 [tasks.get-kubeconfig]
 description = "Save the kubeconfig of the DO k8s cluster to kubeconfig_do"
