@@ -28,10 +28,11 @@ resource "helm_release" "do-mariadb-operator" {
     crds = {
       enabled = false # CRDs are installed by module.do-mariadb-operator-crds
     }
-    # The resources below are initial estimates, not measured yet. Adjust them to the measured usage once it runs.
+    # Resources are based on the usage measured right after the install (Dec 7 2026), before it managed any MariaDB:
+    # requests ~ steady state, memory limits ~ 3x the peak. Re-measure once it manages haxelib's MariaDB.
     # No CPU limits, to avoid throttling.
     resources = {
-      requests = { cpu = "10m", memory = "64Mi" }
+      requests = { cpu = "10m", memory = "96Mi" } # peak 73Mi (idle); CPU peak 16m at startup
       limits   = { memory = "256Mi" }
     }
     webhook = {
@@ -43,8 +44,8 @@ resource "helm_release" "do-mariadb-operator" {
         }
       }
       resources = {
-        requests = { cpu = "10m", memory = "32Mi" }
-        limits   = { memory = "128Mi" }
+        requests = { cpu = "10m", memory = "16Mi" } # peak 13Mi; CPU peak 2m
+        limits   = { memory = "64Mi" }
       }
     }
   })]
