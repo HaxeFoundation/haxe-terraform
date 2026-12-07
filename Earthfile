@@ -140,6 +140,15 @@ nginx-gateway-fabric.crds:
         | tfk8s --strip --output nginx-gateway-fabric.crds.tf
     SAVE ARTIFACT --keep-ts nginx-gateway-fabric.crds.tf AS LOCAL nginx-gateway-fabric.crds/nginx-gateway-fabric.crds.tf
 
+# Keep the version in sync with helm_release.do-mariadb-operator
+mariadb-operator.crds:
+    FROM +devcontainer
+    ARG VERSION=26.10.2
+    RUN curl -fsSL "https://helm.mariadb.com/mariadb-operator/mariadb-operator-crds-${VERSION}.tgz" \
+        | tar -xzO mariadb-operator-crds/templates/crds.yaml \
+        | tfk8s --strip --output mariadb-operator.crds.tf
+    SAVE ARTIFACT --keep-ts mariadb-operator.crds.tf AS LOCAL mariadb-operator.crds/mariadb-operator.crds.tf
+
 devcontainer:
     FROM +devcontainer-base
 
@@ -232,7 +241,7 @@ kube-prometheus-stack.crds:
 
 terraform.lock:
     FROM +devcontainer
-    COPY --dir cert-manager.crds gateway-api.crds nginx-gateway-fabric.crds kube-prometheus-stack.crds grafana .
+    COPY --dir cert-manager.crds gateway-api.crds nginx-gateway-fabric.crds kube-prometheus-stack.crds mariadb-operator.crds grafana .
     COPY *.tf .terraform.lock.hcl .
 
     # We need to run `tofu init` locally to generate the .terraform directory.
