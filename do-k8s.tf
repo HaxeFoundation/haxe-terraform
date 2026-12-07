@@ -17,7 +17,7 @@ resource "digitalocean_kubernetes_cluster" "cluster" {
     size       = "s-2vcpu-4gb"
     auto_scale = true
     min_nodes  = 3
-    max_nodes  = 4
+    max_nodes  = 5
   }
 
   lifecycle {
