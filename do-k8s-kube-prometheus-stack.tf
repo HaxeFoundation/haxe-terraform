@@ -79,6 +79,15 @@ resource "helm_release" "do-prometheus" {
         "enabled" : false,
       },
 
+      "defaultRules" : {
+        "disabled" : {
+          # It fires when the pods wouldn't fit after losing the largest node.
+          # With the cluster autoscaler, which adds nodes only until requests fit, that is the normal state.
+          # Pods that can't be scheduled are reported by KubePodNotReady instead.
+          "KubeMemoryOvercommit" : true,
+        },
+      },
+
       # Resources below are based on the measured usage (Nov 2026): requests ~ steady state, memory limits ~ 2-4x the peak.
       # No CPU limits, to avoid throttling.
       "prometheusOperator" : {
