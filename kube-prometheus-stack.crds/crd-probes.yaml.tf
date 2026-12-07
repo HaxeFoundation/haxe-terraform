@@ -4,8 +4,8 @@ resource "kubernetes_manifest" "customresourcedefinition_probes_monitoring_coreo
     "kind" = "CustomResourceDefinition"
     "metadata" = {
       "annotations" = {
-        "controller-gen.kubebuilder.io/version" = "v0.22.0"
-        "operator.prometheus.io/version" = "0.94.2"
+        "controller-gen.kubebuilder.io/version" = "v0.23.0"
+        "operator.prometheus.io/version" = "0.95.2"
       }
       "name" = "probes.monitoring.coreos.com"
     }
@@ -236,6 +236,16 @@ resource "kubernetes_manifest" "customresourcedefinition_probes_monitoring_coreo
                     }
                     "enableHttp2" = {
                       "description" = "enableHttp2 can be used to disable HTTP2."
+                      "type" = "boolean"
+                    }
+                    "extraScrapeMetrics" = {
+                      "description" = <<-EOT
+                      extraScrapeMetrics defines whether to store additional time series for each scrape:
+                      `scrape_timeout_seconds`, `scrape_sample_limit` and `scrape_body_size_bytes`.
+                      These metrics help monitor how close targets are to their configured limits.
+                      
+                      It requires Prometheus >= v3.10.0.
+                      EOT
                       "type" = "boolean"
                     }
                     "fallbackScrapeProtocol" = {

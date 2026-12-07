@@ -235,7 +235,7 @@ devcontainer-update-ref:
 
 kube-prometheus-stack.crds:
     FROM +devcontainer
-    COPY (+github-src/src/charts/kube-prometheus-stack/charts/crds/crds/*.yaml --REPO=prometheus-community/helm-charts --COMMIT=cd72f315731f98039e71d1fe1586df950a915fe9) . # kube-prometheus-stack-92.21.2
+    COPY (+github-src/src/charts/kube-prometheus-stack/charts/crds/crds/*.yaml --REPO=prometheus-community/helm-charts --COMMIT=92b403049c102deac4293ff27a723dc13150c125) . # kube-prometheus-stack-94.5.0
     RUN find . -name '*.yaml' -exec tfk8s --strip --file {} --output {}.tf \;
     SAVE ARTIFACT --keep-ts *.tf AS LOCAL kube-prometheus-stack.crds/
 

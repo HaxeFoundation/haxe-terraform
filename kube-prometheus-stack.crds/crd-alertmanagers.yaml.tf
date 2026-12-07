@@ -4,8 +4,8 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
     "kind" = "CustomResourceDefinition"
     "metadata" = {
       "annotations" = {
-        "controller-gen.kubebuilder.io/version" = "v0.22.0"
-        "operator.prometheus.io/version" = "0.94.2"
+        "controller-gen.kubebuilder.io/version" = "v0.23.0"
+        "operator.prometheus.io/version" = "0.95.2"
       }
       "name" = "alertmanagers.monitoring.coreos.com"
     }
@@ -1295,6 +1295,33 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
                         }
                       }
                       "type" = "object"
+                    }
+                    "alertmanagerConfigFileSystemMode" = {
+                      "description" = <<-EOT
+                      alertmanagerConfigFileSystemMode defines how the operator handles
+                      AlertmanagerConfig resources which have references to the Alertmanager
+                      container's filesystem (as opposed to secret key references). Users
+                      controlling the receiver's service may create an AlertmanagerConfig
+                      resource with a reference to a container's file (for instance using
+                      `botTokenFile` for the Telegram receiver) and exfiltrate sensitive
+                      content from files located in the Alertmanager container.
+                      
+                      Supported values are:
+                      - "DenyAll" denies any AlertmanagerConfig resource referencing files from the container's filesystem, non-compliant resources are rejected.
+                      - "FromAlertmanagerConfigMatcherStrategy" uses the `alertmanagerConfigNamespaceSelector` field to make a decision
+                        - When `alertmanagerConfigNamespaceSelector` is "None", it is equivalent to "AllowAll"
+                        - When `alertmanagerConfigNamespaceSelector` is "OnNamespaceExceptForAlertmanagerNamespace", it is equivalent to "AllowAll" for the AlertmanagerConfig resources located in the Alertmanager's namespace and "DenyAll" for all other resources.
+                        - When `alertmanagerConfigNamespaceSelector` is "OnNamespace", it is equivalent to "AllowAll" for the main AlertmanagerConfig resource (defined in `.spec.alertmanagerConfig.name`) and "DenyAll" for all other resources.
+                      - "AllowAll" allows any AlertmanagerConfig resource to reference files from the container's filesystem (use with caution).
+                      
+                      By default, the operator uses the "FromAlertmanagerConfigMatcherStrategy" mode.
+                      EOT
+                      "enum" = [
+                        "AllowAll",
+                        "FromAlertmanagerConfigMatcherStrategy",
+                        "DenyAll",
+                      ]
+                      "type" = "string"
                     }
                     "alertmanagerConfigMatcherStrategy" = {
                       "description" = <<-EOT
@@ -2891,8 +2918,56 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
                                   "pattern" = "^(http|https)://.+$"
                                   "type" = "string"
                                 }
+                                "botToken" = {
+                                  "description" = <<-EOT
+                                  botToken represents the bot token configuration for Telegram.
+                                  It is mutually exclusive with `botTokenFile`.
+                                  It requires Alertmanager >= v0.31.0.
+                                  EOT
+                                  "properties" = {
+                                    "key" = {
+                                      "description" = "The key of the secret to select from.  Must be a valid secret key."
+                                      "type" = "string"
+                                    }
+                                    "name" = {
+                                      "default" = ""
+                                      "description" = <<-EOT
+                                      Name of the referent.
+                                      This field is effectively required, but due to backwards compatibility is
+                                      allowed to be empty. Instances of this type with an empty value here are
+                                      almost certainly wrong.
+                                      More info: https://kubernetes.io/docs/concepts/overview/working-with-objects/names/#names
+                                      EOT
+                                      "type" = "string"
+                                    }
+                                    "optional" = {
+                                      "description" = "Specify whether the Secret or its key must be defined"
+                                      "type" = "boolean"
+                                    }
+                                  }
+                                  "required" = [
+                                    "key",
+                                  ]
+                                  "type" = "object"
+                                  "x-kubernetes-map-type" = "atomic"
+                                }
+                                "botTokenFile" = {
+                                  "description" = <<-EOT
+                                  botTokenFile defines the file to read the Telegram bot token from.
+                                  It is mutually exclusive with `botToken`.
+                                  It requires Alertmanager >= v0.31.0.
+                                  EOT
+                                  "minLength" = 1
+                                  "type" = "string"
+                                }
                               }
                               "type" = "object"
+                              "x-kubernetes-validations" = [
+                                {
+                                  "message" = "botToken and botTokenFile are mutually exclusive."
+                                  "rule" = "!has(self.botToken) || !has(self.botTokenFile)"
+                                },
+                              ]
                             }
                             "victorops" = {
                               "description" = "victorops defines the default configuration for VictorOps."
@@ -3462,6 +3537,13 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
                               For more detail on clientAuth options:
                               https://golang.org/pkg/crypto/tls/#ClientAuthType
                               EOT
+                              "enum" = [
+                                "NoClientCert",
+                                "RequestClientCert",
+                                "RequireAnyClientCert",
+                                "VerifyClientCertIfGiven",
+                                "RequireAndVerifyClientCert",
+                              ]
                               "type" = "string"
                             }
                             "clientCAFile" = {
@@ -9580,6 +9662,7 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
                                             Together with status it forms the unique identity of a condition entry.
                                             Maximum permitted length of a reason is 256 bytes.
                                             EOT
+                                            "minLength" = 1
                                             "type" = "string"
                                           }
                                           "status" = {
@@ -9595,6 +9678,7 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
                                               "Degraded",
                                               "Inaccessible",
                                             ]
+                                            "minLength" = 1
                                             "type" = "string"
                                           }
                                         }
@@ -9604,6 +9688,7 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
                                         ]
                                         "type" = "object"
                                       }
+                                      "maxItems" = 16
                                       "type" = "array"
                                       "x-kubernetes-list-map-keys" = [
                                         "status",
@@ -12833,6 +12918,13 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagers_monitorin
                               For more detail on clientAuth options:
                               https://golang.org/pkg/crypto/tls/#ClientAuthType
                               EOT
+                              "enum" = [
+                                "NoClientCert",
+                                "RequestClientCert",
+                                "RequireAnyClientCert",
+                                "VerifyClientCertIfGiven",
+                                "RequireAndVerifyClientCert",
+                              ]
                               "type" = "string"
                             }
                             "clientCAFile" = {

@@ -4,8 +4,8 @@ resource "kubernetes_manifest" "customresourcedefinition_podmonitors_monitoring_
     "kind" = "CustomResourceDefinition"
     "metadata" = {
       "annotations" = {
-        "controller-gen.kubebuilder.io/version" = "v0.22.0"
-        "operator.prometheus.io/version" = "0.94.2"
+        "controller-gen.kubebuilder.io/version" = "v0.23.0"
+        "operator.prometheus.io/version" = "0.95.2"
       }
       "name" = "podmonitors.monitoring.coreos.com"
     }
@@ -104,6 +104,16 @@ resource "kubernetes_manifest" "customresourcedefinition_podmonitors_monitoring_
                       "description" = <<-EOT
                       convertClassicHistogramsToNHCB defines whether to convert all scraped classic histograms into a native histogram with custom buckets.
                       It requires Prometheus >= v3.0.0.
+                      EOT
+                      "type" = "boolean"
+                    }
+                    "extraScrapeMetrics" = {
+                      "description" = <<-EOT
+                      extraScrapeMetrics defines whether to store additional time series for each scrape:
+                      `scrape_timeout_seconds`, `scrape_sample_limit` and `scrape_body_size_bytes`.
+                      These metrics help monitor how close targets are to their configured limits.
+                      
+                      It requires Prometheus >= v3.10.0.
                       EOT
                       "type" = "boolean"
                     }

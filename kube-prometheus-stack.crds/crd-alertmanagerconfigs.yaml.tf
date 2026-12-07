@@ -4,8 +4,8 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagerconfigs_mon
     "kind" = "CustomResourceDefinition"
     "metadata" = {
       "annotations" = {
-        "controller-gen.kubebuilder.io/version" = "v0.22.0"
-        "operator.prometheus.io/version" = "0.94.2"
+        "controller-gen.kubebuilder.io/version" = "v0.23.0"
+        "operator.prometheus.io/version" = "0.95.2"
       }
       "name" = "alertmanagerconfigs.monitoring.coreos.com"
     }
@@ -13025,6 +13025,12 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagerconfigs_mon
                                 "roomID",
                               ]
                               "type" = "object"
+                              "x-kubernetes-validations" = [
+                                {
+                                  "message" = "httpConfig.authorization or httpConfig.bearerTokenSecret is required"
+                                  "rule" = "has(self.httpConfig) && (has(self.httpConfig.authorization) || has(self.httpConfig.bearerTokenSecret))"
+                                },
+                              ]
                             }
                             "type" = "array"
                             "x-kubernetes-list-type" = "atomic"
@@ -15022,6 +15028,45 @@ resource "kubernetes_manifest" "customresourcedefinition_alertmanagerconfigs_mon
                           "minLength" = 1
                           "pattern" = "^(0|(([0-9]+)y)?(([0-9]+)w)?(([0-9]+)d)?(([0-9]+)h)?(([0-9]+)m)?(([0-9]+)s)?(([0-9]+)ms)?)$"
                           "type" = "string"
+                        }
+                        "labels" = {
+                          "description" = <<-EOT
+                          labels defines the list of labels that will be attached to the alerts matching this route.
+                          They can be inherited by child routes and can be overridden by child routes.
+                          The values support template expressions.
+                          
+                          It requires Alertmanager >= 0.34.0.
+                          EOT
+                          "items" = {
+                            "description" = "KeyValue defines a (key, value) tuple."
+                            "properties" = {
+                              "key" = {
+                                "description" = <<-EOT
+                                key defines the key of the tuple.
+                                This is the identifier or name part of the key-value pair.
+                                EOT
+                                "minLength" = 1
+                                "type" = "string"
+                              }
+                              "value" = {
+                                "description" = <<-EOT
+                                value defines the value of the tuple.
+                                This is the data or content associated with the key.
+                                EOT
+                                "type" = "string"
+                              }
+                            }
+                            "required" = [
+                              "key",
+                              "value",
+                            ]
+                            "type" = "object"
+                          }
+                          "type" = "array"
+                          "x-kubernetes-list-map-keys" = [
+                            "key",
+                          ]
+                          "x-kubernetes-list-type" = "map"
                         }
                         "matchers" = {
                           "description" = <<-EOT

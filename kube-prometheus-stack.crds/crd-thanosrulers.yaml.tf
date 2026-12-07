@@ -4,8 +4,8 @@ resource "kubernetes_manifest" "customresourcedefinition_thanosrulers_monitoring
     "kind" = "CustomResourceDefinition"
     "metadata" = {
       "annotations" = {
-        "controller-gen.kubebuilder.io/version" = "v0.22.0"
-        "operator.prometheus.io/version" = "0.94.2"
+        "controller-gen.kubebuilder.io/version" = "v0.23.0"
+        "operator.prometheus.io/version" = "0.95.2"
       }
       "name" = "thanosrulers.monitoring.coreos.com"
     }
@@ -9269,6 +9269,7 @@ resource "kubernetes_manifest" "customresourcedefinition_thanosrulers_monitoring
                                             Together with status it forms the unique identity of a condition entry.
                                             Maximum permitted length of a reason is 256 bytes.
                                             EOT
+                                            "minLength" = 1
                                             "type" = "string"
                                           }
                                           "status" = {
@@ -9284,6 +9285,7 @@ resource "kubernetes_manifest" "customresourcedefinition_thanosrulers_monitoring
                                               "Degraded",
                                               "Inaccessible",
                                             ]
+                                            "minLength" = 1
                                             "type" = "string"
                                           }
                                         }
@@ -9293,6 +9295,7 @@ resource "kubernetes_manifest" "customresourcedefinition_thanosrulers_monitoring
                                         ]
                                         "type" = "object"
                                       }
+                                      "maxItems" = 16
                                       "type" = "array"
                                       "x-kubernetes-list-map-keys" = [
                                         "status",
@@ -12550,6 +12553,13 @@ resource "kubernetes_manifest" "customresourcedefinition_thanosrulers_monitoring
                               For more detail on clientAuth options:
                               https://golang.org/pkg/crypto/tls/#ClientAuthType
                               EOT
+                              "enum" = [
+                                "NoClientCert",
+                                "RequestClientCert",
+                                "RequireAnyClientCert",
+                                "VerifyClientCertIfGiven",
+                                "RequireAndVerifyClientCert",
+                              ]
                               "type" = "string"
                             }
                             "clientCAFile" = {

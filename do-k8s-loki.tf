@@ -48,11 +48,16 @@ resource "helm_release" "do-loki" {
   name       = local.do-loki.release_name
   repository = "https://grafana.github.io/helm-charts"
   chart      = "loki"
-  version    = "7.5.0"
+  version    = "7.7.0"
   values = [
     yamlencode({
       "deploymentMode" : "SingleBinary",
       "loki" : {
+        # The chart hardcodes loki.image.tag (3.6.11 as of chart 7.7.0) instead of following its appVersion,
+        # so bumping the chart version alone does not upgrade Loki. Keep this in step with the chart's appVersion.
+        "image" : {
+          "tag" : "3.6.20",
+        },
         # Single tenant. Existing data (from loki-stack) is stored under the implicit tenant "fake".
         "auth_enabled" : false,
         "commonConfig" : {
@@ -100,9 +105,6 @@ resource "helm_release" "do-loki" {
         },
         "limits_config" : {
           "retention_period" : "1440h", # 60 days
-          # Structured metadata requires schema v13, which only becomes active at local.do-loki.tsdb_from.
-          # TODO: remove after local.do-loki.tsdb_from
-          "allow_structured_metadata" : false,
           # Headroom for Alloy re-reading the existing pod log files on first start.
           "ingestion_rate_mb" : 10,
           "ingestion_burst_size_mb" : 20,
@@ -235,7 +237,7 @@ resource "helm_release" "do-alloy" {
   name       = "alloy"
   repository = "https://grafana.github.io/helm-charts"
   chart      = "alloy"
-  version    = "1.15.0"
+  version    = "1.16.0"
   values = [
     yamlencode({
       # The sidecar that reloads Alloy when its ConfigMap changes.

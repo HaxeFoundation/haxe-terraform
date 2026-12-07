@@ -4,8 +4,8 @@ resource "kubernetes_manifest" "customresourcedefinition_prometheuses_monitoring
     "kind" = "CustomResourceDefinition"
     "metadata" = {
       "annotations" = {
-        "controller-gen.kubebuilder.io/version" = "v0.22.0"
-        "operator.prometheus.io/version" = "0.94.2"
+        "controller-gen.kubebuilder.io/version" = "v0.23.0"
+        "operator.prometheus.io/version" = "0.95.2"
       }
       "name" = "prometheuses.monitoring.coreos.com"
     }
@@ -5265,6 +5265,16 @@ resource "kubernetes_manifest" "customresourcedefinition_prometheuses_monitoring
                       Prometheus is accessible behind an Ingress resource).
                       EOT
                       "type" = "string"
+                    }
+                    "extraScrapeMetrics" = {
+                      "description" = <<-EOT
+                      extraScrapeMetrics defines whether to store additional time series for each scrape:
+                      `scrape_timeout_seconds`, `scrape_sample_limit` and `scrape_body_size_bytes`.
+                      These metrics help monitor how close targets are to their configured limits.
+                      
+                      It requires Prometheus >= v2.32.0.
+                      EOT
+                      "type" = "boolean"
                     }
                     "hostAliases" = {
                       "description" = <<-EOT
@@ -13276,6 +13286,7 @@ resource "kubernetes_manifest" "customresourcedefinition_prometheuses_monitoring
                                             Together with status it forms the unique identity of a condition entry.
                                             Maximum permitted length of a reason is 256 bytes.
                                             EOT
+                                            "minLength" = 1
                                             "type" = "string"
                                           }
                                           "status" = {
@@ -13291,6 +13302,7 @@ resource "kubernetes_manifest" "customresourcedefinition_prometheuses_monitoring
                                               "Degraded",
                                               "Inaccessible",
                                             ]
+                                            "minLength" = 1
                                             "type" = "string"
                                           }
                                         }
@@ -13300,6 +13312,7 @@ resource "kubernetes_manifest" "customresourcedefinition_prometheuses_monitoring
                                         ]
                                         "type" = "object"
                                       }
+                                      "maxItems" = 16
                                       "type" = "array"
                                       "x-kubernetes-list-map-keys" = [
                                         "status",
@@ -17618,6 +17631,13 @@ resource "kubernetes_manifest" "customresourcedefinition_prometheuses_monitoring
                               For more detail on clientAuth options:
                               https://golang.org/pkg/crypto/tls/#ClientAuthType
                               EOT
+                              "enum" = [
+                                "NoClientCert",
+                                "RequestClientCert",
+                                "RequireAnyClientCert",
+                                "VerifyClientCertIfGiven",
+                                "RequireAndVerifyClientCert",
+                              ]
                               "type" = "string"
                             }
                             "clientCAFile" = {
