@@ -39,6 +39,10 @@ tools = { jq = "1" }
 description = "Check that every k8s workload (including those rendered from helm_release) sets cpu and memory requests, and a memory limit. Runs tofu plan, or pass the output of `tofu show -json <planfile>`"
 run = "scripts/lint-resources.py"
 
+[tasks.check-helm-charts]
+description = "Check whether a newer version is available for each chart of a helm_release"
+run = "scripts/check-helm-charts.py"
+
 [tasks.get-kubeconfig]
 description = "Save the kubeconfig of the DO k8s cluster to kubeconfig_do"
 run = "scripts/get-kubeconfig.sh"
