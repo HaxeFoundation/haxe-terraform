@@ -136,7 +136,7 @@ gateway-api.crds:
 # Keep the version in sync with helm_release.do-nginx-gateway-fabric
 nginx-gateway-fabric.crds:
     FROM +devcontainer
-    RUN curl -fsSL https://raw.githubusercontent.com/nginx/nginx-gateway-fabric/v2.9.0/deploy/crds.yaml \
+    RUN curl -fsSL https://raw.githubusercontent.com/nginx/nginx-gateway-fabric/v2.9.1/deploy/crds.yaml \
         | tfk8s --strip --output nginx-gateway-fabric.crds.tf
     SAVE ARTIFACT --keep-ts nginx-gateway-fabric.crds.tf AS LOCAL nginx-gateway-fabric.crds/nginx-gateway-fabric.crds.tf
 

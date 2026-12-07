@@ -115,7 +115,7 @@ resource "helm_release" "do-nginx-gateway-fabric" {
   namespace  = kubernetes_namespace_v1.do-nginx-gateway.metadata[0].name
   repository = "oci://ghcr.io/nginx/charts"
   chart      = "nginx-gateway-fabric"
-  version    = "2.9.0" # keep in sync with the Earthfile target +nginx-gateway-fabric.crds
+  version    = "2.9.1" # keep in sync with the Earthfile target +nginx-gateway-fabric.crds
 
   skip_crds = true # CRDs are installed by module.do-nginx-gateway-fabric-crds
 
