@@ -129,6 +129,7 @@ resource "helm_release" "do-prometheus" {
         },
       },
       "prometheus-node-exporter" : {
+        "priorityClassName" : kubernetes_priority_class_v1.do-node-agent.metadata[0].name,
         "podAnnotations" : {
           # Node agent: reads the host's /proc, /sys and / by design.
           "clusterlint.digitalocean.com/disabled-checks" : "hostpath-volume",
@@ -174,6 +175,7 @@ resource "helm_release" "do-prometheus" {
 
       # https://github.com/grafana/helm-charts/blob/main/charts/grafana/values.yaml
       "grafana" : {
+        "priorityClassName" : kubernetes_priority_class_v1.do-best-effort.metadata[0].name,
         # Served by the Gateway (see do-k8s-gateway.tf).
         # HTTP is redirected to HTTPS by kubernetes_manifest.do-gateway-https-redirect.
         "route" : {

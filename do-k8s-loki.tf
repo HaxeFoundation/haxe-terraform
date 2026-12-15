@@ -249,6 +249,7 @@ resource "helm_release" "do-alloy" {
       },
       "controller" : {
         "type" : "daemonset",
+        "priorityClassName" : kubernetes_priority_class_v1.do-node-agent.metadata[0].name,
         "podAnnotations" : {
           # Node agent: tails /var/log on the node and keeps read positions in /var/lib/alloy.
           "clusterlint.digitalocean.com/disabled-checks" : "hostpath-volume",

@@ -7,13 +7,16 @@ locals {
         host      = "development-build.haxe.org"
         image     = "ghcr.io/haxefoundation/build.haxe.org:2bb4f61a07c7f13854d592161b09fd4ec342fcd1"
         proxied   = false
+        # Preempted first when a node is full (see kubernetes_priority_class_v1.do-best-effort).
+        best_effort = true
       }
       prod = {
-        replicas  = 2
-        subdomain = "build"
-        host      = "build.haxe.org"
-        image     = "ghcr.io/haxefoundation/build.haxe.org:2bb4f61a07c7f13854d592161b09fd4ec342fcd1"
-        proxied   = true
+        replicas    = 2
+        subdomain   = "build"
+        host        = "build.haxe.org"
+        image       = "ghcr.io/haxefoundation/build.haxe.org:2bb4f61a07c7f13854d592161b09fd4ec342fcd1"
+        proxied     = true
+        best_effort = false
       }
     }
   }
@@ -94,6 +97,8 @@ resource "kubernetes_deployment_v1" "do-build-haxe-org" {
       }
 
       spec {
+        priority_class_name = each.value.best_effort ? kubernetes_priority_class_v1.do-best-effort.metadata[0].name : null
+
         topology_spread_constraint {
           max_skew           = 1
           topology_key       = "kubernetes.io/hostname"

@@ -53,6 +53,40 @@ resource "kubernetes_namespace_v1" "do-monitoring" {
   }
 }
 
+# For our own node agent DaemonSets (alloy, node-exporter).
+# A DaemonSet pod can only run on its own node, and the cluster autoscaler doesn't add nodes for it.
+# When a node is replaced (e.g. by an automatic k8s upgrade), regular pods may fill the new node first,
+# leaving the node agent Pending forever. With this priority it preempts a regular pod instead,
+# which then reschedules elsewhere (or triggers a scale-up).
+# Kept well below the built-in system-cluster-critical (2000000000).
+resource "kubernetes_priority_class_v1" "do-node-agent" {
+  provider = kubernetes.do
+  metadata {
+    name = "node-agent"
+  }
+  value             = 1000000
+  global_default    = false
+  preemption_policy = "PreemptLowerPriority"
+  description       = "Node agent DaemonSets (alloy, node-exporter) that must run on every node."
+}
+
+# For pods that are fine to restart at any time (grafana, dev workloads).
+# Pods without a priority class get 0, so when a pod needs room on a full node
+# (e.g. a node-agent pod, or a prod pod during a rollout), the scheduler preempts these first.
+# A preempted pod goes Pending and triggers a scale-up by itself.
+# Keep it at -10 or above: the cluster autoscaler treats pods below -10 as expendable
+# (--expendable-pods-priority-cutoff), and wouldn't add a node for them.
+resource "kubernetes_priority_class_v1" "do-best-effort" {
+  provider = kubernetes.do
+  metadata {
+    name = "best-effort"
+  }
+  value             = -1
+  global_default    = false
+  preemption_policy = "PreemptLowerPriority"
+  description       = "Pods that are fine to restart at any time (grafana, dev workloads). Preempted first."
+}
+
 resource "kubernetes_secret_v1" "do-k8s-imagepullsecrets" {
   provider = kubernetes.do
   metadata {
