@@ -237,7 +237,7 @@ resource "helm_release" "do-alloy" {
   name       = "alloy"
   repository = "https://grafana.github.io/helm-charts"
   chart      = "alloy"
-  version    = "1.16.0"
+  version    = "1.17.0"
   values = [
     yamlencode({
       # The sidecar that reloads Alloy when its ConfigMap changes.

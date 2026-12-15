@@ -6,7 +6,7 @@ locals {
   }
 
   do-kube-prometheus-stack = {
-    version = "94.5.0"
+    version = "96.2.2"
     grafana-additional-datasources = [{
       "name" : "Loki",
       # Same uid as the datasource previously provisioned by loki-stack, to keep existing links working.
